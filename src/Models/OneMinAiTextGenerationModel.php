@@ -50,6 +50,13 @@ class OneMinAiTextGenerationModel extends AbstractApiBasedModel implements TextG
             $promptObject[$key] = $value;
         }
 
+        // Upload any image inputs and reference them (vision-capable models only;
+        // the catalog gates which models advertise image input).
+        $imagePaths = $this->collectImageAssetPaths($prompt);
+        if ($imagePaths !== []) {
+            $promptObject['attachments'] = ['images' => $imagePaths];
+        }
+
         $body = [
             'type' => 'UNIFY_CHAT_WITH_AI',
             'model' => $this->metadata()->getId(),
@@ -101,8 +108,8 @@ class OneMinAiTextGenerationModel extends AbstractApiBasedModel implements TextG
     }
 
     /**
-     * Concatenates the text parts of a message. Non-text parts are skipped in
-     * v1 (vision input is a planned follow-up).
+     * Concatenates the text parts of a message. Image parts are handled
+     * separately via collectImageAssetPaths().
      *
      * @since 0.1.0
      *
@@ -118,6 +125,140 @@ class OneMinAiTextGenerationModel extends AbstractApiBasedModel implements TextG
             }
         }
         return trim($text);
+    }
+
+    /**
+     * Uploads any image input parts to 1min.ai and returns their asset paths.
+     *
+     * 1min.ai vision works by referencing images previously uploaded to the
+     * asset endpoint. Runs only in a WordPress runtime (uses the WP HTTP API).
+     *
+     * @since 0.1.0
+     *
+     * @param list<Message> $messages The prompt messages.
+     * @return list<string> The uploaded asset paths (empty if none/unavailable).
+     */
+    private function collectImageAssetPaths(array $messages): array
+    {
+        if (!function_exists('wp_remote_post')) {
+            return [];
+        }
+
+        $paths = [];
+        foreach ($messages as $message) {
+            foreach ($message->getParts() as $part) {
+                if (!$part->getType()->isFile()) {
+                    continue;
+                }
+                $file = $part->getFile();
+                if ($file === null || !$file->isImage()) {
+                    continue;
+                }
+                $bytes = $this->readFileBytes($file);
+                if ($bytes === null) {
+                    continue;
+                }
+                $path = $this->uploadAsset($bytes, $file->getMimeType());
+                if ($path !== null) {
+                    $paths[] = $path;
+                }
+            }
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Reads the raw bytes of an image file part (inline base64 or remote URL).
+     *
+     * @since 0.1.0
+     *
+     * @param \WordPress\AiClient\Files\DTO\File $file The image file.
+     * @return string|null The raw bytes, or null if unreadable.
+     */
+    private function readFileBytes($file): ?string
+    {
+        if ($file->isInline()) {
+            $decoded = base64_decode($file->getBase64Data(), true);
+            return $decoded === false ? null : $decoded;
+        }
+
+        if ($file->isRemote() && function_exists('wp_remote_get')) {
+            $resp = wp_remote_get((string) $file->getUrl(), ['timeout' => 30]);
+            if (!is_wp_error($resp) && (int) wp_remote_retrieve_response_code($resp) === 200) {
+                $body = wp_remote_retrieve_body($resp);
+                return is_string($body) && $body !== '' ? $body : null;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Uploads image bytes to the 1min.ai asset endpoint, returning the path to
+     * reference in `promptObject.attachments.images`.
+     *
+     * @since 0.1.0
+     *
+     * @param string $bytes The image bytes.
+     * @param string $mime The image MIME type.
+     * @return string|null The asset path, or null on failure.
+     */
+    private function uploadAsset(string $bytes, string $mime): ?string
+    {
+        $auth = $this->getRequestAuthentication();
+        $key = $auth instanceof ApiKeyRequestAuthentication ? $auth->getApiKey() : '';
+        if ($key === '') {
+            return null;
+        }
+
+        $boundary = wp_generate_password(24, false);
+        $filename = 'upload.' . $this->mimeToExtension($mime);
+
+        $payload = "--{$boundary}\r\n"
+            . 'Content-Disposition: form-data; name="asset"; filename="' . $filename . '"' . "\r\n"
+            . 'Content-Type: ' . $mime . "\r\n\r\n"
+            . $bytes . "\r\n"
+            . "--{$boundary}--\r\n";
+
+        $resp = wp_remote_post(OneMinAiProvider::url('assets'), [
+            'timeout' => 30,
+            'headers' => [
+                'API-KEY' => $key,
+                'Content-Type' => 'multipart/form-data; boundary=' . $boundary,
+            ],
+            'body' => $payload,
+        ]);
+
+        $code = (int) wp_remote_retrieve_response_code($resp);
+        if (is_wp_error($resp) || $code < 200 || $code >= 300) {
+            return null;
+        }
+
+        $data = json_decode((string) wp_remote_retrieve_body($resp), true);
+        $path = is_array($data) ? ($data['fileContent']['path'] ?? null) : null;
+
+        return is_string($path) && $path !== '' ? $path : null;
+    }
+
+    /**
+     * Maps an image MIME type to a file extension.
+     *
+     * @since 0.1.0
+     *
+     * @param string $mime The MIME type.
+     * @return string The extension (defaults to "png").
+     */
+    private function mimeToExtension(string $mime): string
+    {
+        $map = [
+            'image/png' => 'png',
+            'image/jpeg' => 'jpg',
+            'image/webp' => 'webp',
+            'image/gif' => 'gif',
+        ];
+
+        return $map[$mime] ?? 'png';
     }
 
     /**
