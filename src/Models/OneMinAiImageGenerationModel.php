@@ -36,13 +36,30 @@ use OneMinAi\Provider\OneMinAiProvider;
 class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements ImageGenerationModelInterface
 {
     /**
-     * Extra required params per model, discovered from the API's
-     * MISSING_REQUIRED_FIELDS errors. Merged in unless the caller overrides them.
+     * Per-model promptObject parameters.
      *
-     * @var array<string, array<string, mixed>>
+     * - `count_param`: the field controlling image quantity. 1min.ai uses `n`
+     *   for some models and `samples` for Stable Diffusion.
+     * - `defaults`: fields the model documents as required, merged in unless the
+     *   caller overrides them via custom options.
+     * - `random_seed`: when true, a fresh random seed is sent per request so
+     *   repeated generations vary (the documented `seed` default of 0 would
+     *   otherwise risk identical images).
+     *
+     * Unlisted models fall back to `n` with no extra params.
+     *
+     * @var array<string, array{count_param: string, defaults: array<string, mixed>, random_seed?: bool}>
      */
-    private const REQUIRED_PARAMS = [
-        'stable-diffusion-xl-1024-v1-0' => ['samples' => 1],
+    private const MODEL_PARAMS = [
+        'black-forest-labs/flux-schnell' => [
+            'count_param' => 'n',
+            'defaults' => [],
+        ],
+        'stable-diffusion-xl-1024-v1-0' => [
+            'count_param' => 'samples',
+            'defaults' => ['cfg_scale' => 7, 'steps' => 30],
+            'random_seed' => true,
+        ],
     ];
 
     /**
@@ -56,19 +73,27 @@ class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements Imag
     {
         $config = $this->getConfig();
         $model = $this->metadata()->getId();
+        $params = self::MODEL_PARAMS[$model] ?? ['count_param' => 'n', 'defaults' => []];
 
         $promptObject = [
             'prompt' => $this->extractPromptText($prompt),
-            'n' => $config->getCandidateCount() ?? 1,
             'size' => $this->resolveSize($config->getOutputMediaAspectRatio(), $config->getOutputMediaOrientation()),
         ];
 
-        foreach (self::REQUIRED_PARAMS[$model] ?? [] as $key => $value) {
-            if (!isset($promptObject[$key])) {
-                $promptObject[$key] = $value;
-            }
+        // 1min.ai returns only one signed (fetchable) image URL per request,
+        // regardless of how many it generates, so this model produces a single
+        // image and does not advertise candidateCount (see the metadata directory).
+        $promptObject[$params['count_param']] = 1;
+
+        foreach ($params['defaults'] as $key => $value) {
+            $promptObject[$key] = $value;
         }
 
+        if (!empty($params['random_seed'])) {
+            $promptObject['seed'] = random_int(0, 2147483647);
+        }
+
+        // Caller-supplied options take precedence over the model defaults.
         foreach ($config->getCustomOptions() as $key => $value) {
             $promptObject[$key] = $value;
         }

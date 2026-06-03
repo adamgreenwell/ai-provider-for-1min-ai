@@ -150,10 +150,11 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
      */
     private function imageOptions(): array
     {
+        // candidateCount is intentionally omitted: 1min.ai returns only one
+        // fetchable (signed) image URL per request, so we generate one image.
         return [
             new SupportedOption(OptionEnum::inputModalities(), [[ModalityEnum::text()]]),
             new SupportedOption(OptionEnum::outputModalities(), [[ModalityEnum::image()]]),
-            new SupportedOption(OptionEnum::candidateCount()),
             new SupportedOption(OptionEnum::outputMediaAspectRatio(), ['1:1', '7:4', '4:7']),
             new SupportedOption(OptionEnum::customOptions()),
         ];
