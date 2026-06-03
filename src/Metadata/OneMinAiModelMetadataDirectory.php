@@ -53,13 +53,16 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
     ];
 
     /**
-     * Image model ids confirmed available, with display name.
+     * Image model ids confirmed available, with display name and a refinement
+     * flag. Refinement models do image-to-image (accept a reference image input);
+     * the others are text-to-image only.
      *
-     * @var array<int, array{0: string, 1: string}>
+     * @var array<int, array{0: string, 1: string, 2: bool}>
      */
     private const IMAGE_MODELS = [
-        ['black-forest-labs/flux-schnell', 'FLUX.1 [schnell]'],
-        ['stable-diffusion-xl-1024-v1-0', 'Stable Diffusion XL 1.0'],
+        ['black-forest-labs/flux-schnell', 'FLUX.1 [schnell]', false],
+        ['stable-diffusion-xl-1024-v1-0', 'Stable Diffusion XL 1.0', false],
+        ['recraft', 'Recraft (image-to-image)', true],
     ];
 
     /**
@@ -87,12 +90,12 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
         }
 
         foreach (self::IMAGE_MODELS as $entry) {
-            list($id, $name) = $entry;
+            list($id, $name, $isRefinement) = $entry;
             $models[$id] = new ModelMetadata(
                 $id,
                 $name,
                 [CapabilityEnum::imageGeneration()],
-                $this->imageOptions()
+                $this->imageOptions($isRefinement)
             );
         }
 
@@ -147,10 +150,20 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
      *
      * @since 0.1.0
      *
+     * @param bool $isRefinement Whether the model does image-to-image (accepts a
+     *                           reference image input) rather than text-to-image.
      * @return list<SupportedOption> The supported options.
      */
-    private function imageOptions(): array
+    private function imageOptions(bool $isRefinement): array
     {
+        // A refinement model REQUIRES an image input ([text, image]); a
+        // text-to-image model accepts text only. This is what routes a
+        // reference-image (image-to-image) request to the variation model and
+        // keeps it out of plain text-to-image selection.
+        $inputModalities = $isRefinement
+            ? [[ModalityEnum::text(), ModalityEnum::image()]]
+            : [[ModalityEnum::text()]];
+
         // candidateCount is intentionally omitted: 1min.ai returns only one
         // fetchable (signed) image URL per request, so we generate one image.
         //
@@ -159,7 +172,7 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
         // which makes it a model-matching requirement — without it the model is
         // filtered out and image generation fails with "unsupported_model".
         return [
-            new SupportedOption(OptionEnum::inputModalities(), [[ModalityEnum::text()]]),
+            new SupportedOption(OptionEnum::inputModalities(), $inputModalities),
             new SupportedOption(OptionEnum::outputModalities(), [[ModalityEnum::image()]]),
             new SupportedOption(OptionEnum::outputFileType(), [FileTypeEnum::inline()]),
             new SupportedOption(OptionEnum::outputMediaAspectRatio(), ['1:1', '7:4', '4:7']),

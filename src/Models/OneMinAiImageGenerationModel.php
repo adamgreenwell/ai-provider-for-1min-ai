@@ -11,32 +11,37 @@ use WordPress\AiClient\Messages\DTO\Message;
 use WordPress\AiClient\Messages\DTO\MessagePart;
 use WordPress\AiClient\Messages\Enums\MessageRoleEnum;
 use WordPress\AiClient\Providers\ApiBasedImplementation\AbstractApiBasedModel;
-use WordPress\AiClient\Providers\Http\DTO\ApiKeyRequestAuthentication;
 use WordPress\AiClient\Providers\Http\DTO\Request;
 use WordPress\AiClient\Providers\Http\DTO\Response;
 use WordPress\AiClient\Providers\Http\Enums\HttpMethodEnum;
 use WordPress\AiClient\Providers\Http\Util\ResponseUtil;
+use WordPress\AiClient\Providers\Models\DTO\ModelConfig;
 use WordPress\AiClient\Providers\Models\ImageGeneration\Contracts\ImageGenerationModelInterface;
 use WordPress\AiClient\Results\DTO\Candidate;
 use WordPress\AiClient\Results\DTO\GenerativeAiResult;
 use WordPress\AiClient\Results\DTO\TokenUsage;
 use WordPress\AiClient\Results\Enums\FinishReasonEnum;
 use OneMinAi\Provider\OneMinAiProvider;
+use OneMinAi\Support\UsesOneMinAiAssets;
 
 /**
  * Image generation model for 1min.ai.
  *
- * Posts to the `IMAGE_GENERATOR` feature, then resolves the result via
- * `aiRecord.temporaryUrl` (a pre-signed, GET-only S3 URL that expires after 7
- * days). The bytes are downloaded and returned inline so the image survives the
- * URL's expiry and the HEAD-unfriendly signature.
+ * Text-to-image posts to the `IMAGE_GENERATOR` feature. When the prompt
+ * includes a reference image (image-to-image / refinement), a variation-capable
+ * model instead posts to `IMAGE_VARIATOR` with the reference uploaded to the
+ * asset endpoint. Either way the result is resolved via `aiRecord.temporaryUrl`
+ * (a pre-signed, GET-only S3 URL) and downloaded inline so the image survives
+ * the URL's 7-day expiry and HEAD-unfriendly signature.
  *
  * @since 0.1.0
  */
 class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements ImageGenerationModelInterface
 {
+    use UsesOneMinAiAssets;
+
     /**
-     * Per-model promptObject parameters.
+     * Per-model text-to-image parameters (IMAGE_GENERATOR).
      *
      * - `count_param`: the field controlling image quantity. 1min.ai uses `n`
      *   for some models and `samples` for Stable Diffusion.
@@ -63,6 +68,18 @@ class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements Imag
     ];
 
     /**
+     * Models that perform image-to-image variation via the IMAGE_VARIATOR
+     * feature, used when the prompt includes a reference image. These advertise
+     * image input in the metadata directory so the AI Client routes refinement
+     * requests here rather than to the text-to-image models.
+     *
+     * @var array<string, bool>
+     */
+    private const VARIATION_MODELS = [
+        'recraft' => true,
+    ];
+
+    /**
      * {@inheritDoc}
      *
      * @since 0.1.0
@@ -73,6 +90,42 @@ class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements Imag
     {
         $config = $this->getConfig();
         $model = $this->metadata()->getId();
+
+        $referencePath = $this->uploadReferenceImage($prompt);
+
+        if ($referencePath !== null && isset(self::VARIATION_MODELS[$model])) {
+            $body = $this->buildVariationBody($model, $prompt, $config, $referencePath);
+        } else {
+            $body = $this->buildGenerationBody($model, $prompt, $config);
+        }
+
+        $request = new Request(
+            HttpMethodEnum::POST(),
+            OneMinAiProvider::url('features?isStreaming=false'),
+            ['Content-Type' => 'application/json'],
+            $body,
+            $this->getRequestOptions()
+        );
+        $request = $this->withApiKeyHeader($request);
+
+        $response = $this->getHttpTransporter()->send($request);
+        ResponseUtil::throwIfNotSuccessful($response);
+
+        return $this->parseResponseToResult($response);
+    }
+
+    /**
+     * Builds the text-to-image request body (IMAGE_GENERATOR).
+     *
+     * @since 0.1.0
+     *
+     * @param string $model The model ID.
+     * @param list<Message> $prompt The prompt messages.
+     * @param ModelConfig $config The model config.
+     * @return array<string, mixed> The request body.
+     */
+    private function buildGenerationBody(string $model, array $prompt, ModelConfig $config): array
+    {
         $params = self::MODEL_PARAMS[$model] ?? ['count_param' => 'n', 'defaults' => []];
 
         $promptObject = [
@@ -98,25 +151,75 @@ class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements Imag
             $promptObject[$key] = $value;
         }
 
-        $body = [
+        return [
             'type' => 'IMAGE_GENERATOR',
             'model' => $model,
             'promptObject' => $promptObject,
         ];
+    }
 
-        $request = new Request(
-            HttpMethodEnum::POST(),
-            OneMinAiProvider::url('features?isStreaming=false'),
-            ['Content-Type' => 'application/json'],
-            $body,
-            $this->getRequestOptions()
-        );
-        $request = $this->withApiKeyHeader($request);
+    /**
+     * Builds the image-to-image request body (IMAGE_VARIATOR) using a reference
+     * image already uploaded to the asset endpoint.
+     *
+     * @since 0.1.0
+     *
+     * @param string $model The model ID.
+     * @param list<Message> $prompt The prompt messages.
+     * @param ModelConfig $config The model config.
+     * @param string $referencePath The uploaded reference image asset path.
+     * @return array<string, mixed> The request body.
+     */
+    private function buildVariationBody(string $model, array $prompt, ModelConfig $config, string $referencePath): array
+    {
+        $promptObject = [
+            'prompt' => $this->extractPromptText($prompt),
+            'imageUrl' => $referencePath,
+            'size' => $this->resolveSize($config->getOutputMediaAspectRatio(), $config->getOutputMediaOrientation()),
+        ];
 
-        $response = $this->getHttpTransporter()->send($request);
-        ResponseUtil::throwIfNotSuccessful($response);
+        // Caller-supplied options take precedence.
+        foreach ($config->getCustomOptions() as $key => $value) {
+            $promptObject[$key] = $value;
+        }
 
-        return $this->parseResponseToResult($response);
+        return [
+            'type' => 'IMAGE_VARIATOR',
+            'model' => $model,
+            'promptObject' => $promptObject,
+        ];
+    }
+
+    /**
+     * Finds the first image input part, uploads it to the 1min.ai asset
+     * endpoint, and returns its path for use as a variation reference.
+     *
+     * @since 0.1.0
+     *
+     * @param list<Message> $messages The prompt messages.
+     * @return string|null The uploaded asset path, or null if there's no image.
+     */
+    private function uploadReferenceImage(array $messages): ?string
+    {
+        foreach ($messages as $message) {
+            foreach ($message->getParts() as $part) {
+                if (!$part->getType()->isFile()) {
+                    continue;
+                }
+                $file = $part->getFile();
+                if ($file === null || !$file->isImage()) {
+                    continue;
+                }
+                $bytes = $this->readImageBytes($file);
+                if ($bytes === null) {
+                    continue;
+                }
+
+                return $this->uploadImageAsset($bytes, $file->getMimeType());
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -137,6 +240,7 @@ class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements Imag
                 }
             }
         }
+
         return trim($text);
     }
 
@@ -170,22 +274,6 @@ class OneMinAiImageGenerationModel extends AbstractApiBasedModel implements Imag
         }
 
         return '1024x1024';
-    }
-
-    /**
-     * Adds the 1min.ai `API-KEY` header (1min.ai rejects `Authorization: Bearer`).
-     *
-     * @since 0.1.0
-     *
-     * @param Request $request The request to authenticate.
-     * @return Request The authenticated request.
-     */
-    private function withApiKeyHeader(Request $request): Request
-    {
-        $auth = $this->getRequestAuthentication();
-        $key = $auth instanceof ApiKeyRequestAuthentication ? $auth->getApiKey() : '';
-
-        return $request->withHeader('API-KEY', $key);
     }
 
     /**
