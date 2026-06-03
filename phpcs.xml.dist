@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<ruleset name="AI Provider for 1min.ai">
+    <description>Coding standards for the AI Provider for 1min.ai plugin.</description>
+
+    <file>plugin.php</file>
+    <file>src</file>
+
+    <arg name="extensions" value="php"/>
+    <arg value="sp"/>
+
+    <!-- Target PHP 7.4+ and the WordPress minimum. -->
+    <config name="testVersion" value="7.4-"/>
+    <config name="minimum_wp_version" value="6.9"/>
+
+    <rule ref="PHPCompatibilityWP"/>
+
+    <rule ref="WordPress-Extra">
+        <!-- The package uses PSR-4 class file naming, not WP file naming. -->
+        <exclude name="WordPress.Files.FileName"/>
+    </rule>
+
+    <rule ref="WordPress.NamingConventions.PrefixAllGlobals">
+        <properties>
+            <property name="prefixes" type="array">
+                <element value="OneMinAi"/>
+                <element value="1min_ai"/>
+            </property>
+        </properties>
+    </rule>
+</ruleset>
