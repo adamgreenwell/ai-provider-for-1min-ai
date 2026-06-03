@@ -3,7 +3,7 @@
 /**
  * Plugin Name: AI Provider for 1min.ai
  * Plugin URI: https://github.com/adamgreenwell/ai-provider-for-1min-ai
- * Description: Routes the WordPress AI Client through the 1min.ai multi-model API. Independent, unofficial integration — not affiliated with 1min.ai.
+ * Description: 1min.ai multi-model provider for the WordPress AI Client. Unofficial; not affiliated with 1min.ai.
  * Requires at least: 6.9
  * Requires PHP: 7.4
  * Requires Plugins: ai

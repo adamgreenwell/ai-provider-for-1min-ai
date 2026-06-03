@@ -82,13 +82,13 @@ class OneMinAiProvider extends AbstractApiProvider
         // Provider description support was added in AI Client 1.2.0.
         if (version_compare(AiClient::VERSION, '1.2.0', '>=')) {
             $args[] = function_exists('__')
-                ? __('Multi-model access (GPT, Gemini, DeepSeek, Mistral, Llama, image generation) via your 1min.ai plan.', 'ai-provider-for-1min-ai')
-                : 'Multi-model access (GPT, Gemini, DeepSeek, Mistral, Llama, image generation) via your 1min.ai plan.';
+                ? __('Multi-model text and image generation via your 1min.ai plan.', 'ai-provider-for-1min-ai')
+                : 'Multi-model text and image generation via your 1min.ai plan.';
         }
 
         // Provider logoPath support was added in AI Client 1.3.0.
         if (version_compare(AiClient::VERSION, '1.3.0', '>=')) {
-            $args[] = dirname(__DIR__, 2) . '/assets/images/1min-ai.svg';
+            $args[] = dirname(__DIR__, 2) . '/assets/images/1min-ai.png';
         }
 
         return new ProviderMetadata(...$args);
