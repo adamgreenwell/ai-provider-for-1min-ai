@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OneMinAi\Metadata;
 
+use WordPress\AiClient\Files\Enums\FileTypeEnum;
 use WordPress\AiClient\Messages\Enums\ModalityEnum;
 use WordPress\AiClient\Providers\ApiBasedImplementation\AbstractApiBasedModelMetadataDirectory;
 use WordPress\AiClient\Providers\Models\DTO\ModelMetadata;
@@ -152,9 +153,15 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
     {
         // candidateCount is intentionally omitted: 1min.ai returns only one
         // fetchable (signed) image URL per request, so we generate one image.
+        //
+        // outputFileType must be advertised (inline): consumers like the `ai`
+        // plugin's featured-image feature call as_output_file_type(inline),
+        // which makes it a model-matching requirement — without it the model is
+        // filtered out and image generation fails with "unsupported_model".
         return [
             new SupportedOption(OptionEnum::inputModalities(), [[ModalityEnum::text()]]),
             new SupportedOption(OptionEnum::outputModalities(), [[ModalityEnum::image()]]),
+            new SupportedOption(OptionEnum::outputFileType(), [FileTypeEnum::inline()]),
             new SupportedOption(OptionEnum::outputMediaAspectRatio(), ['1:1', '7:4', '4:7']),
             new SupportedOption(OptionEnum::customOptions()),
         ];
