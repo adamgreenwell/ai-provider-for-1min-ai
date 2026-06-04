@@ -21,6 +21,7 @@ from *many* vendors. So this one connector exposes a **heterogeneous catalog**:
 | --- | --- |
 | Text | OpenAI GPT (4o, 4.1, 5, o-series), Google Gemini 2.5, DeepSeek, Mistral, Meta Llama 3 |
 | Image | FLUX.1 [schnell], Stable Diffusion XL, Recraft |
+| Video | Hailuo (MiniMax) text-to-video |
 
 What this means in the WordPress AI layer:
 
@@ -95,6 +96,27 @@ Nuances:
 - **Per-model parameters** are handled internally — e.g. Stable Diffusion XL is
   sent `cfg_scale`/`steps` plus a fresh **random seed** each call (the documented
   default seed of `0` would otherwise reproduce the same image).
+
+---
+
+## Video generation surface
+
+**Capability:** video generation (text-to-video), via the `hailuo` (MiniMax)
+model. **No other AI Client provider connector offers video** — this is the
+connector's distinguishing capability.
+
+- **Synchronous, but slow.** 1min's text-to-video request blocks until the clip
+  is rendered (~60–120s) and returns it directly, so the connector implements
+  the synchronous `VideoGenerationModelInterface` with an extended request
+  timeout — no async job polling.
+- **Returned as a remote URL, not inline.** Video files are far too large to
+  base64 into an in-memory result, so the model returns the signed video URL and
+  the consumer **sideloads it** (GET-only, expires in ~7 days).
+- **Driving it needs a consumer.** The core `ai` plugin has no built-in video
+  feature, so a small companion plugin — **1min.ai Video Generator** — registers
+  a `1min-ai/generate-video` Abilities API ability that takes a prompt, generates
+  the clip, and saves it to the Media Library. It's invokable via REST, WP-CLI,
+  and MCP. (Kept separate so this plugin stays a pure provider.)
 
 ---
 
