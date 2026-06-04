@@ -64,7 +64,7 @@ class OneMinAiProvider extends AbstractApiProvider
         }
 
         throw new RuntimeException(
-            sprintf('Unsupported 1min.ai model capabilities for model "%s".', $modelMetadata->getId())
+            esc_html(sprintf('Unsupported 1min.ai model capabilities for model "%s".', $modelMetadata->getId()))
         );
     }
 

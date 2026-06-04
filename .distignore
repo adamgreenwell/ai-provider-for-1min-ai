@@ -1,0 +1,8 @@
+# Files excluded from the distributed (WordPress.org) plugin build.
+# Development tooling and VCS metadata only — not needed at runtime.
+/.gitignore
+/.distignore
+/phpcs.xml.dist
+/composer.json
+/composer.lock
+/vendor
