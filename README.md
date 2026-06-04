@@ -120,6 +120,47 @@ connector's distinguishing capability.
 
 ---
 
+## Installation
+
+There is **no build step and no runtime Composer dependency** — the autoloader
+is hand-rolled and the AI Client is provided by WordPress core (7.0+) or the
+`ai` plugin. Get the files in place by any method below, then
+[configure a key](#configuration).
+
+**Prerequisites:** WordPress 7.0+ (or 6.9 with the [AI](https://wordpress.org/plugins/ai/) plugin), and a 1min.ai account with API access.
+
+### Option 1 — Upload a ZIP in wp-admin (easiest)
+
+1. On the [repository page](https://github.com/adamgreenwell/ai-provider-for-1min-ai), click **Code → Download ZIP** (or download a release asset).
+2. In WordPress: **Plugins → Add New → Upload Plugin**, choose the ZIP, **Install Now**.
+3. Activate **AI Provider for 1min.ai**.
+
+### Option 2 — FTP / SFTP
+
+1. Download and unzip the repository.
+2. Rename the extracted folder to `ai-provider-for-1min-ai` (GitHub's auto-ZIP unzips to `ai-provider-for-1min-ai-main`).
+3. Upload that folder into `wp-content/plugins/` on your server.
+4. Activate the plugin from **Plugins** in wp-admin.
+
+### Option 3 — git clone
+
+```bash
+cd wp-content/plugins
+git clone https://github.com/adamgreenwell/ai-provider-for-1min-ai.git
+```
+
+Then activate the plugin. (`composer install` is only needed for the development tooling — PHPCS — not to run the plugin.)
+
+### Option 4 — WP-CLI
+
+```bash
+wp plugin install https://github.com/adamgreenwell/ai-provider-for-1min-ai/archive/refs/heads/main.zip --activate
+```
+
+> This installs into a folder named `ai-provider-for-1min-ai-main`. Rename it to `ai-provider-for-1min-ai` (or install from a release ZIP, which is named correctly) so the slug matches.
+
+---
+
 ## Configuration
 
 1. Ensure the WordPress AI Client is available (WordPress 7.0+, or the **AI**
