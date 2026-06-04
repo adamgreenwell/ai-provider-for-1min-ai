@@ -18,6 +18,7 @@ use OneMinAi\Availability\OneMinAiKeyPresenceAvailability;
 use OneMinAi\Metadata\OneMinAiModelMetadataDirectory;
 use OneMinAi\Models\OneMinAiImageGenerationModel;
 use OneMinAi\Models\OneMinAiTextGenerationModel;
+use OneMinAi\Models\OneMinAiVideoGenerationModel;
 
 /**
  * Provider for 1min.ai.
@@ -56,6 +57,9 @@ class OneMinAiProvider extends AbstractApiProvider
             }
             if ($capability->isImageGeneration()) {
                 return new OneMinAiImageGenerationModel($modelMetadata, $providerMetadata);
+            }
+            if ($capability->isVideoGeneration()) {
+                return new OneMinAiVideoGenerationModel($modelMetadata, $providerMetadata);
             }
         }
 

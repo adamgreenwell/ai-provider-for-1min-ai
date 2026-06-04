@@ -66,6 +66,15 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
     ];
 
     /**
+     * Text-to-video model ids confirmed available, with display name.
+     *
+     * @var array<int, array{0: string, 1: string}>
+     */
+    private const VIDEO_MODELS = [
+        ['hailuo', 'Hailuo (MiniMax) text-to-video'],
+    ];
+
+    /**
      * {@inheritDoc}
      *
      * Returns the hardcoded catalog rather than calling the API. The base class
@@ -96,6 +105,16 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
                 $name,
                 [CapabilityEnum::imageGeneration()],
                 $this->imageOptions($isRefinement)
+            );
+        }
+
+        foreach (self::VIDEO_MODELS as $entry) {
+            list($id, $name) = $entry;
+            $models[$id] = new ModelMetadata(
+                $id,
+                $name,
+                [CapabilityEnum::videoGeneration()],
+                $this->videoOptions()
             );
         }
 
@@ -176,6 +195,25 @@ class OneMinAiModelMetadataDirectory extends AbstractApiBasedModelMetadataDirect
             new SupportedOption(OptionEnum::outputModalities(), [[ModalityEnum::image()]]),
             new SupportedOption(OptionEnum::outputFileType(), [FileTypeEnum::inline()]),
             new SupportedOption(OptionEnum::outputMediaAspectRatio(), ['1:1', '7:4', '4:7']),
+            new SupportedOption(OptionEnum::customOptions()),
+        ];
+    }
+
+    /**
+     * Builds the supported options for a text-to-video model.
+     *
+     * @since 0.1.0
+     *
+     * @return list<SupportedOption> The supported options.
+     */
+    private function videoOptions(): array
+    {
+        // Videos are returned as a remote URL (not inline) because they are too
+        // large to base64 in memory; consumers sideload the URL.
+        return [
+            new SupportedOption(OptionEnum::inputModalities(), [[ModalityEnum::text()]]),
+            new SupportedOption(OptionEnum::outputModalities(), [[ModalityEnum::video()]]),
+            new SupportedOption(OptionEnum::outputFileType(), [FileTypeEnum::remote()]),
             new SupportedOption(OptionEnum::customOptions()),
         ];
     }
