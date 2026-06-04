@@ -1,0 +1,126 @@
+{
+  "aiRecord": {
+    "uuid": "<record-uuid>",
+    "model": "gpt-4o-mini",
+    "type": "UNIFY_CHAT_WITH_AI",
+    "metadata": {
+      "credit": 48,
+      "inputToken": 98,
+      "totalToken": 100,
+      "inputCredit": 44,
+      "outputToken": 2,
+      "promptToken": 6,
+      "outputCredit": 4,
+      "executionTime": 0.708,
+      "isCreditIncluded": false
+    },
+    "rating": null,
+    "feedback": null,
+    "reportReason": null,
+    "conversationId": null,
+    "status": "SUCCESS",
+    "createdAt": "2026-06-03T13:21:03.628Z",
+    "aiRecordDetail": {
+      "promptObject": {
+        "prompt": "Reply with exactly: hello world",
+        "settings": {
+          "withMemories": false,
+          "historySettings": {
+            "isMixed": false,
+            "historyMessageLimit": 10
+          },
+          "webSearchSettings": {
+            "maxWord": 1000,
+            "numOfSite": 3,
+            "webSearch": false
+          }
+        },
+        "attachments": {
+          "files": [],
+          "images": []
+        },
+        "promptToken": 6,
+        "historyToken": 6,
+        "linkContentList": [],
+        "searchContentList": [],
+        "youtubeUrls": []
+      },
+      "resultObject": [
+        "hello world"
+      ],
+      "responseObject": {}
+    },
+    "additionalData": null,
+    "modelDetail": {
+      "uuid": "c3cec939-8483-11f0-9070-121223082bdb",
+      "modelId": "gpt-4o-mini",
+      "name": "GPT-4o Mini - OpenAI",
+      "group": "openai/gpt",
+      "provider": "openai",
+      "status": "ACTIVE",
+      "cutoffDate": "October 2023",
+      "logoUrl": "/resources/model-logos/openai_gpt4o_dark.webp",
+      "features": [
+        "CHAT_WITH_AI",
+        "GRAMMAR_CHECKER",
+        "CONTENT_EXPANDER",
+        "CONTENT_SHORTENER",
+        "CONTENT_TRANSLATOR",
+        "REWRITER",
+        "PARAPHRASER",
+        "SUMMARIZER",
+        "YOUTUBE_SUMMARIZER",
+        "YOUTUBE_TRANSCRIBER",
+        "YOUTUBE_TRANSLATOR",
+        "CONTENT_GENERATOR_BLOG_ARTICLE",
+        "CONTENT_GENERATOR_INSTAGRAM_POST",
+        "CONTENT_GENERATOR_FACEBOOK_POST",
+        "CONTENT_GENERATOR_FACEBOOK_ADS",
+        "CONTENT_GENERATOR_GOOGLE_ADS",
+        "CONTENT_GENERATOR_TIKTOK_DESCRIPTION",
+        "CONTENT_GENERATOR_X_TWEET",
+        "CONTENT_GENERATOR_LINKEDIN_POST",
+        "CONTENT_GENERATOR_EMAIL",
+        "CONTENT_GENERATOR_EMAIL_REPLY",
+        "CONTENT_GENERATOR_LINKEDIN_COMMENT",
+        "CONTENT_GENERATOR_X_COMMENT",
+        "CONTENT_GENERATOR_FACEBOOK_COMMENT",
+        "CONTENT_GENERATOR_BRAND_VOICE",
+        "KEYWORD_RESEARCH",
+        "CHAT_WITH_YOUTUBE_VIDEO",
+        "PRESENTATION_GENERATOR",
+        "DOCUMENT_TRANSLATOR",
+        "CHAT_WITH_PDF",
+        "CHAT_WITH_IMAGE",
+        "UNIFY_CHAT_WITH_AI"
+      ],
+      "creditMetadata": {
+        "INPUT": 0.15,
+        "OUTPUT": 0.6,
+        "CONTEXT": 128000,
+        "LOW_IMAGE": 425,
+        "MAX_OUTPUT_TOKEN": 16384
+      },
+      "modality": {
+        "INPUT": [
+          "text",
+          "image"
+        ],
+        "OUTPUT": [
+          "text"
+        ]
+      },
+      "information": "**Fast, affordable small model for focused tasks**\n\n### \ud83d\udca1 Use Cases\n- \ud83d\udcf1 **Social media management** - Image and text content creation\n- \ud83d\udecd\ufe0f **E-commerce support** - Product image descriptions\n- \ud83d\udcda **Educational content** - Visual learning materials\n- \ud83d\udcbc **Business presentations** - Slide analysis and creation\n- \ud83c\udfe0 **Personal productivity** - Daily multimodal tasks\n- \ud83d\uddbc\ufe0f **Image processing** - Advanced visual content understanding (**will take more credits**)\n\n### \ud83d\udcc4 Context window\n- Up to 128,000 tokens (~96,000 words)",
+      "createdAt": "2025-08-29T02:56:30.908Z",
+      "createdBy": "SYSTEM",
+      "updatedAt": "2025-09-09T04:55:38.457Z",
+      "updatedBy": "SYSTEM",
+      "numberOfStars": 1,
+      "creditEstimation": {
+        "onePageInputCredits": 300,
+        "onePageOutputCredits": 1201,
+        "contextInWords": 170667
+      }
+    }
+  }
+}

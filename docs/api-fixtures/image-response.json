@@ -1,0 +1,27 @@
+{
+  "aiRecord": {
+    "uuid": "<record-uuid>",
+    "model": "black-forest-labs/flux-schnell",
+    "type": "IMAGE_GENERATOR",
+    "metadata": {},
+    "rating": null,
+    "feedback": null,
+    "reportReason": null,
+    "conversationId": null,
+    "status": "SUCCESS",
+    "createdAt": "2026-06-03T13:22:38.292Z",
+    "aiRecordDetail": {
+      "promptObject": {
+        "n": 1,
+        "size": "1024x1024",
+        "prompt": "a simple red circle on white background"
+      },
+      "resultObject": [
+        "images/2026_06_03_13_22_39_263_712712.undefined"
+      ],
+      "responseObject": {}
+    },
+    "additionalData": null,
+    "temporaryUrl": "https://s3.us-east-1.amazonaws.com/asset.1min.ai/images/2026_06_03_13_22_39_263_712712.undefined?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Content-Sha256=UNSIGNED-PAYLOAD&X-Amz-Credential=AKIAVRUVQEFILUPKRNEY%2F20260603%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20260603T132239Z&X-Amz-Expires=604800&X-Amz-Signature=b22bcb19a5c9947b89cce387b03ce6b32844468723f740332973068438cb0821&X-Amz-SignedHeaders=host&x-amz-checksum-mode=ENABLED&x-id=GetObject"
+  }
+}
